@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gear ratio calculator</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#101c29; color:#edf5ff; font:16px/1.5 system-ui }
+main { max-width:560px; margin:8vh auto; padding:24px }
+small { color:#6ee6bf; letter-spacing:2px }
+h1 { line-height:1.1; letter-spacing:-1px }
+form { display:grid; gap:18px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+input,button,output { font:inherit; border-radius:10px; padding:12px; width:100% }
+input { background:#203246; border:1px solid #506478; color:white; margin-top:6px }
+button { background:#6ee6bf; border:0; cursor:pointer; font-weight:bold }
+output { display:block; margin-top:24px; background:#203246; white-space:pre-line; font-size:1.25rem; line-height:1.8 }
+p { color:#b7c9db }
+</style>
+<main>
+<small>MECHANICS / 01</small>
+<h1>Gear ratio calculator</h1>
+<form>
+  <label>Driver teeth<input type="number" min="1" required value="12"></label>
+  <label>Driven teeth<input type="number" min="1" required value="36"></label>
+  <label>Input RPM<input type="number" min="0" step="any" required value="600"></label>
+  <label>Torque (N·m)<input type="number" min="0" step="any" required value="2"></label>
+  <button type="button">Swap gears</button>
+  <button type="reset">Reset</button>
+</form>
+<output aria-live="polite"></output>
+<p>Assumes two external gears with no losses. The output turns in the opposite direction.</p>
+</main>
+<script>
+function calculate(driver, driven, rpm, torque) {
+  const ratio = driven / driver;
+  return [ratio, rpm / ratio, torque * ratio];
+}
+
+const form = document.querySelector('form');
+const inputs = [...form.querySelectorAll('input')];
+const output = document.querySelector('output');
+const format = new Intl.NumberFormat('en-US', {maximumSignificantDigits: 6}).format;
+
+function update() {
+  if (!form.checkValidity()) {
+    output.textContent = 'Use positive whole tooth counts and nonnegative speed and torque.';
+    return;
+  }
+  const results = calculate(...inputs.map(input => input.valueAsNumber));
+  if (!results.every(Number.isFinite)) {
+    output.textContent = 'Values exceed calculator range.';
+    return;
+  }
+  const [ratio, speed, torque] = results.map(format);
+  output.textContent = 'Ratio   ' + ratio + ' : 1\nOutput speed   ' + speed + ' RPM\nIdeal torque   ' + torque + ' N·m';
+}
+
+form.oninput = update;
+form.onreset = () => queueMicrotask(update);
+form.onsubmit = event => event.preventDefault();
+form.querySelector('button').onclick = () => {
+  const [a, b] = inputs;
+  [a.value, b.value] = [b.value, a.value];
+  update();
+};
+update();
+</script>
+</html>
